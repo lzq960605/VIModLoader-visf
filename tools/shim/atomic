@@ -1,0 +1,33 @@
+#pragma once
+namespace std {
+enum memory_order { memory_order_relaxed, memory_order_consume, memory_order_acquire, memory_order_release, memory_order_acq_rel, memory_order_seq_cst };
+
+template <class T> struct atomic {
+    atomic() = default;
+    constexpr atomic(T v) : value_(v) {}
+    atomic(const atomic&) = delete;
+    atomic& operator=(const atomic&) = delete;
+
+    T load(memory_order = memory_order_seq_cst) const { T v; __atomic_load(&value_, &v, __ATOMIC_SEQ_CST); return v; }
+    void store(T v, memory_order = memory_order_seq_cst) { __atomic_store(&value_, &v, __ATOMIC_SEQ_CST); }
+    T exchange(T v, memory_order = memory_order_seq_cst) { T old; __atomic_exchange(&value_, &v, &old, __ATOMIC_SEQ_CST); return old; }
+    bool compare_exchange_strong(T& expected, T v, memory_order = memory_order_seq_cst) {
+        return __atomic_compare_exchange(&value_, &expected, &v, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+    }
+    bool compare_exchange_weak(T& expected, T v, memory_order = memory_order_seq_cst) { return compare_exchange_strong(expected, v); }
+    T fetch_add(T v, memory_order = memory_order_seq_cst) { return __atomic_fetch_add(&value_, v, __ATOMIC_SEQ_CST); }
+    T fetch_sub(T v, memory_order = memory_order_seq_cst) { return __atomic_fetch_sub(&value_, v, __ATOMIC_SEQ_CST); }
+
+    operator T() const { return load(); }
+    T operator=(T v) { store(v); return v; }
+    T operator++() { return fetch_add(1) + 1; }
+    T operator++(int) { return fetch_add(1); }
+    T operator--() { return fetch_sub(1) - 1; }
+    T operator--(int) { return fetch_sub(1); }
+    T operator+=(T v) { return fetch_add(v) + v; }
+    T operator-=(T v) { return fetch_sub(v) - v; }
+
+private:
+    T value_;
+};
+}

@@ -1,0 +1,18 @@
+#pragma once
+#define VP_SLOT_malloc 175401664ull
+#define VP_SLOT_free 175400192ull
+#define VP_SLOT_memset 175401672ull
+#define VP_SLOT_sceKernelUsleep 175400728ull
+#define VP_SLOT_sceImeDialogInit 175401184ull
+#define VP_SLOT_sceImeDialogGetStatus 175401152ull
+#define VP_SLOT_sceImeDialogGetResult 175401160ull
+#define VP_SLOT_sceImeDialogTerm 175401168ull
+#define VP_SLOT_sceUserServiceGetInitialUser 175399880ull
+#define VP_SLOT_sceKernelVirtualQuery 175401656ull
+#define VP_SLOT_sceAudioOutOpen 175400440ull
+#define VP_SLOT_sceAudioOutOutput 175400448ull
+#define VP_SLOT_scePthreadCreate 175401552ull
+#define VP_SLOT_scePthreadSetprio 175401592ull
+#define VP_HEAP_0 239124928ull
+#define VP_HEAP_1 241755408ull
+#define VP_HEAP_2 241760144ull

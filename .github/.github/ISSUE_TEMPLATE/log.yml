@@ -1,0 +1,47 @@
+name: Send your log
+description: The mods did not load, or we asked you for the log. Takes a minute.
+title: "[Log] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **How to get the log**
+        1. Send the loader, open the game and wait for the VIModLoader message or the problem.
+        2. **Before sending the loader again**, copy `/data/GTAVI-MODS/VIModLoader.log` to your computer or phone, with FTP or a file manager.
+        3. Drag the file into the last box.
+
+        It lists your firmware, your mods and what the loader did. It does not store your account or network details.
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      placeholder: "14.42"
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game ID and version
+      placeholder: PPSA01547, 01.003.001
+    validations:
+      required: true
+  - type: input
+    id: jailbreak
+    attributes:
+      label: Jailbreak and other payloads you run before the loader
+      description: Names and versions, if you know them.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The message you saw, or a photo. English or Spanish.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag VIModLoader.log here. If you already sent the loader again, attach VIModLoader.log.anterior.log too.
+    validations:
+      required: true

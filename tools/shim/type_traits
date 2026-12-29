@@ -1,0 +1,7 @@
+#pragma once
+namespace std {
+template <class A, class B> struct is_same { enum { value = 0 }; };
+template <class A> struct is_same<A, A> { enum { value = 1 }; };
+template <class A, class B> inline constexpr bool is_same_v = is_same<A, B>::value;
+template <class A> inline constexpr bool is_void_v = is_same_v<A, void>;
+}

@@ -1,0 +1,16 @@
+name: I want this mod to work
+description: Ask for a mod.
+title: "[Request] "
+labels: [request]
+body:
+  - type: input
+    id: mod
+    attributes:
+      label: Mod
+      description: Its name and a link to its author's page. Do not attach the mod.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What does it do?

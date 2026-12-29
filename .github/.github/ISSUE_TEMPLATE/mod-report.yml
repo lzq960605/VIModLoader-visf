@@ -1,0 +1,49 @@
+name: I tried a mod
+description: It works, it half works, or it crashes. All three help.
+title: "[Mod] "
+labels: [mod]
+body:
+  - type: input
+    id: mod
+    attributes:
+      label: Mod and version
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options: [It works, It works in part, It loads but does nothing, The game crashes]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      placeholder: "14.42"
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game version
+      placeholder: "01.003.001"
+    validations:
+      required: true
+  - type: input
+    id: loader
+    attributes:
+      label: VIModLoader version
+      placeholder: beta 0.34
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What works and what does not
+      description: Say which other mods were on. Photos and videos help. English or Spanish. Do not attach the mod.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach /data/GTAVI-MODS/VIModLoader.log. After a shutdown, attach VIModLoader.log.anterior.log too.

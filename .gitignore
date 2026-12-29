@@ -1,0 +1,14 @@
+/out/
+/payload/host.bin
+*.elf
+!/release/*.elf
+*.o
+*.pak
+__pycache__/
+
+/ref/
+/mods/
+
+.DS_Store
+._*
+.hecho-por-publicar

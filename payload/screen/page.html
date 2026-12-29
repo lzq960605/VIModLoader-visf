@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIModLoader</title>
+<link rel="icon" href="data:,">
+<style nonce="00000000000000000000000000000000">
+/*letra*/@font-face { font-family: "Rotulo"; src: url("/font"); font-weight: 100 900; }/*fin*/
+:root {
+  --cream: #fff3df; --quiet: rgba(255, 243, 223, .74); --rose: #ff4f86; --amber: #ffc46b; --aqua: #7df5dc; --ink: #1b0f45;
+  --margin: 5rem; --second: 57rem; --width: 90rem; --bar: 31.5rem;
+  font-size: 1vw; font-size: min(1vw, 1.7778vh);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--ink); cursor: none; }
+body { background: linear-gradient(165deg, #1b0f45 0%, #2a1254 48%, #4d1a62 80%, #74226a 100%); color: var(--cream);
+  font-family: "SST", "Helvetica Neue", Arial, sans-serif; line-height: 1.25; letter-spacing: .015em; }
+h1, b, strong, .brand { font-weight: 700; }
+h1, b, .percent, button { font-family: "Rotulo", "SST", "Helvetica Neue", Arial, sans-serif; }
+.stage { position: absolute; left: 50%; top: 50%; width: 100rem; height: 56.25rem; margin: -28.125rem 0 0 -50rem; }
+.stage > *, .view > * { position: absolute; left: var(--margin); }
+.brand { top: 3.2rem; font-size: 2.3rem; }
+
+.track { top: var(--bar); width: var(--width); height: .5rem; border-radius: 1rem; background: rgba(255, 243, 223, .16); overflow: hidden; }
+.track div { position: absolute; left: 0; top: 0; height: 100%; border-radius: 1rem; }
+.fill { width: 100%; background: linear-gradient(90deg, var(--rose), var(--amber)); transform: translateX(-100%); transition: transform .7s linear; will-change: transform; }
+.whole { width: 100%; background: var(--aqua); opacity: 0; transition: opacity .6s linear; }
+.sweep { width: 28rem; opacity: 0; background: linear-gradient(90deg, rgba(255, 79, 134, 0), var(--rose), var(--amber), rgba(255, 196, 107, 0)); }
+
+.stage > .view { left: 0; right: 0; top: 0; opacity: 0; visibility: hidden; transition: opacity .4s linear; }
+[data-view="reading"] .reading, [data-view="converting"] .converting, [data-view="done"] .done,
+[data-view="failed"] .failed, [data-view="lost"] .lost { opacity: 1; visibility: visible; }
+h1 { top: 9.2rem; font-size: 4.6rem; line-height: 1.15; letter-spacing: .005em; white-space: nowrap; }
+.soft { top: 14.8rem; font-size: 2.1rem; color: var(--quiet); }
+.view > .above { top: auto; bottom: calc(var(--bar) * -1 + 1.9rem); white-space: nowrap; }
+.step { font-size: 2.6rem; }
+.digit + .digit { display: inline-block; width: 1ch; text-align: center; letter-spacing: 0; }
+.percent { font-size: 10rem; line-height: .8; font-weight: 300; letter-spacing: 0; }
+.view > .tally { left: var(--second); font-size: 2.7rem; line-height: 1.3; }
+.tally .time { display: block; font-size: 2.1rem; color: var(--quiet); }
+.done h1 { font-size: 9.4rem; line-height: 1; top: 13.4rem; }
+.done .open { font-size: 3.4rem; }
+
+.now, .past, .foot { top: 36rem; }
+.now { width: 47rem; }
+.view > .past { left: var(--second); width: 38rem; list-style: none; }
+.label { display: block; font-size: 1.8rem; line-height: 2.5rem; color: var(--quiet); }
+.now b, .now .from, .past li { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
+.now b { font-size: 3.1rem; line-height: 4rem; }
+.now .from { font-size: 1.95rem; color: var(--quiet); }
+.past li { font-size: 1.95rem; line-height: 2.7rem; }
+.past li.label { font-size: 1.8rem; line-height: 2.5rem; }
+.past li:nth-child(n+3) { color: var(--quiet); }
+.skipped { top: 50rem; font-size: 1.95rem; color: var(--amber); }
+.foot { width: 88rem; font-size: 2.3rem; }
+.foot small { display: block; margin-top: .6rem; font-size: 1.95rem; color: var(--quiet); }
+.trouble { top: 9.2rem; width: 68rem; }
+.trouble h1 { position: static; }
+.trouble p { margin-top: 1.3rem; max-height: 14.7rem; font-size: 2.25rem; line-height: 1.3; white-space: pre-line; overflow: hidden;
+  word-break: break-word; overflow-wrap: anywhere; }
+
+[data-view="reading"] .sweep, .checking .sweep { opacity: 1; animation: sweep 2.6s linear infinite; }
+[data-view="done"] .whole { opacity: 1; }
+[data-view="failed"] .fill, [data-view="lost"] .fill { opacity: .45; }
+body { cursor: default; }
+[data-view="reading"], [data-view="converting"] { cursor: none; }
+[data-view="mods"] .track, [data-view="usb"] .track, [data-view="ask"] .track { visibility: hidden; }
+[data-view="mods"] .mods, [data-view="usb"] .usb, [data-view="ask"] .ask, [data-view="work"] .work { opacity: 1; visibility: visible; }
+button { height: 4.4rem; padding: 0 1.8rem; border: .15rem solid rgba(255, 243, 223, .4); border-radius: .8rem; background: transparent; color: var(--cream);
+  font-size: 1.8rem; line-height: 1.25; letter-spacing: inherit; white-space: nowrap; cursor: pointer; }
+button:hover { background: rgba(255, 243, 223, .14); }
+button:focus { outline: .35rem solid var(--amber); outline-offset: .25rem; }
+button.main { border-color: var(--cream); background: var(--cream); color: var(--ink); }
+button.main:hover { background: #fff; }
+button.lit { border-color: var(--aqua); background: var(--aqua); color: var(--ink); }
+button.lit:hover { background: #a9fae9; }
+button[aria-disabled="true"] { opacity: .45; }
+.view > .corner { left: auto; right: var(--margin); top: 9.6rem; }
+.soft.warn { color: var(--amber); }
+.soft.good { color: var(--aqua); }
+.list { top: 18.6rem; width: 91rem; height: 34.8rem; margin-left: -.7rem; padding: .7rem 0 .7rem .7rem; overflow-x: hidden; overflow-y: auto; }
+.row { display: flex; align-items: center; width: 89.4rem; height: 6.4rem; border-top: .1rem solid rgba(255, 243, 223, .16); }
+.row:first-child { border-top-color: transparent; }
+.row div { flex: 1 1 0; min-width: 0; padding-right: 2rem; }
+.row b, .row span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; unicode-bidi: isolate; }
+.row b { font-size: 2.7rem; line-height: 3.2rem; }
+.row span { font-size: 1.7rem; line-height: 2.3rem; color: var(--quiet); }
+.row.idle b { color: var(--quiet); }
+.row.warn span { color: var(--amber); }
+.row button { flex: none; margin-left: 1.4rem; }
+.row .switch { width: 15.5rem; }
+.empty { top: 21rem; width: 74rem; font-size: 2.3rem; line-height: 1.4; }
+.empty b { display: block; margin-bottom: .6rem; font-size: 3.4rem; line-height: 1.2; }
+.ask .trouble { width: 90rem; }
+.ask h1 { max-height: 2.3em; white-space: normal; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; }
+.ask p { width: 68rem; }
+.actions { top: 33rem; display: flex; }
+.actions button, .work .cancel, .home { min-width: 15rem; }
+.actions button { margin-right: 1.8rem; }
+.work .cancel { top: 46rem; }
+.view > .home { top: 47rem; display: none; }
+.managed .home { display: block; }
+.managed .lost .foot { display: none; }
+@keyframes sweep { from { transform: translateX(-28rem); } to { transform: translateX(90rem); } }
+@media (prefers-reduced-motion: reduce) {
+  *, [data-view] * { animation: none !important; transition: none !important; }
+  [data-view="reading"] .sweep { transform: translateX(31rem); }
+}
+</style>
+</head>
+<body data-view="reading">
+<main class="stage">
+  <p class="brand">VIModLoader</p>
+  <div class="track" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="fill"></div><div class="whole"></div><div class="sweep"></div></div>
+
+  <section class="view reading converting"><h1 data-text="title"></h1><p class="soft" data-text="calm"></p>
+    <p class="now"><span class="label" id="nowLabel" data-text="now"></span><b id="item"></b><span class="from" id="mod"></span></p>
+    <ul class="past" id="past"></ul><p class="skipped" id="skipped"></p></section>
+  <section class="view reading"><p class="above step" data-text="reading"></p></section>
+  <section class="view converting"><p class="above percent" id="percent"></p>
+    <p class="above tally"><strong id="count"></strong> <span id="total"></span><span class="time" id="time"></span></p></section>
+  <section class="view done"><h1 data-text="ready"></h1><p class="above open" data-text="open"></p>
+    <p class="foot"><span data-text="once"></span><small id="summary"></small></p><button class="home main" data-text="home"></button></section>
+  <section class="view failed"><div class="trouble"><h1 data-text="failed"></h1><p id="message"></p></div><p class="foot" data-text="retry"></p><button class="home main" data-text="home"></button></section>
+  <section class="view lost"><div class="trouble"><h1 data-text="lost"></h1><p data-text="lostWhy"></p></div><p class="foot" data-text="lostReady"></p></section>
+  <section class="view mods"><h1 data-text="yourMods"></h1><p class="soft" id="modsNote"></p><button class="corner main" id="toUsb" data-text="toUsb"></button>
+    <div class="list" id="modsList"></div><p class="empty" id="modsEmpty"></p></section>
+  <section class="view usb"><h1 data-text="fromUsb"></h1><p class="soft" id="usbNote"></p><button class="corner" id="usbBack" data-text="back"></button>
+    <div class="list" id="usbList"></div><p class="empty" id="usbEmpty"></p></section>
+  <section class="view ask"><div class="trouble"><h1 id="askTitle"></h1><p id="askText"></p></div><div class="actions" id="askButtons"></div></section>
+  <section class="view work"><h1 data-text="installing"></h1><p class="soft" id="workNote"></p><p class="above percent" id="workPercent"></p>
+    <p class="above tally"><strong id="workDone"></strong> <span id="workTotal"></span><span class="time" id="workTime"></span></p>
+    <p class="now"><span class="label" data-text="now"></span><b id="workName"></b></p><button class="cancel" id="workStop" data-text="cancel"></button></section>
+</main>
+
+<script nonce="00000000000000000000000000000000">
+(function () {
+'use strict';
+
+var T = {
+  title: 'Preparing your mods', calm: 'This only happens the first time. You don’t have to do anything.',
+  reading: 'Looking at which mods you have', now: 'Now', past: 'Ready', nameless: 'A model with no name',
+  ofTotal: function (n, one) { return 'of ' + n + (one ? ' model' : ' models'); },
+  from: function (mod) { return 'Mod: ' + mod; },
+  skipped: function (n, one) { return one ? 'One model could not be prepared and was skipped' : n + ' models could not be prepared and were skipped'; },
+  minutes: function (n) { return 'About ' + n + ' minutes left'; },
+  minute: 'About a minute left', underMinute: 'Less than a minute left', moment: 'A few seconds left',
+  unknown: 'Working out how long is left', almost: 'Almost there',
+  ready: 'Ready', open: 'You can open the game now.', once: 'This only happens the first time.',
+  summary: function (n, one) { return one ? 'One model prepared' : n + ' models prepared'; },
+  failed: 'It could not finish', failedWhy: 'Something went wrong while preparing the mods.',
+  retry: 'To try again, close the browser and open VIModLoader again.',
+  lost: 'No response', lostWhy: 'Wait a moment in case it comes back. If nothing changes, close the browser and open VIModLoader again.',
+  lostReady: 'If the console already told you it has finished, you can open the game.',
+  yourMods: 'Your mods', toUsb: 'Install mods', fromUsb: 'Install from USB', installing: 'Installing', back: 'Back', cancel: 'Cancel', home: 'My mods',
+  looking: 'Looking at your mods', on: 'On', off: 'Off: the game won’t load it', turnOn: 'Turn on', turnOff: 'Turn off', erase: 'Delete', reset: 'Reset', install: 'Install', again: 'Replace',
+  lacking: function (n) { return n === 1 ? 'One mod is missing something it needs' : n + ' mods are missing something they need'; },
+  status: function (n, free) { return n + ' on · ' + free + ' free'; },
+  kinds: { code: 'Mod', models: 'Models', zip: 'Compressed', other: 'Other' }, looseName: 'Loose models',
+  noMods: ['No mods yet', 'Connect a USB drive with mods and choose “Install mods”. You can also copy them from a computer to the GTAVI-MODS folder on the console.'],
+  noUsb: ['No USB drive connected', 'Connect one with your mods on it, in folders or .zip files. You don’t have to leave this screen.'],
+  noneUsb: ['No mods on this USB drive', 'Folders and .zip files with mods VIModLoader can use show up here.'],
+  usbNote: 'They are copied to the console. Nothing on the USB drive is changed.',
+  live: 'Used from the USB drive while it is connected', haveOn: 'You already have it', haveOff: 'You already have it, turned off', haveZip: 'Already installed: this .zip is no longer needed',
+  eraseAsk: function (name) { return 'Delete ' + name + '?'; }, eraseWhy: 'It will be deleted from the console and this can’t be undone.',
+  eraseOff: 'If you just want to stop using it, turn it off: you can turn it back on whenever you like.',
+  eraseReset: 'If it stopped working, “Reset” clears its settings and progress and keeps the mod.',
+  resetDone: function (name) { return name + ' will start from scratch.'; },
+  againAsk: function (name) { return 'You already have ' + name; }, againWhy: 'If you replace it, the one you have now will be deleted and this can’t be undone.',
+  installed: function (name) { return name + ' is installed.'; }, erased: function (name) { return name + ' was deleted.'; },
+  thenModels: 'Its models will be prepared next: it starts by itself in a few seconds.',
+  checking: 'Checking that it is fine', copying: 'Don’t unplug the USB drive or turn off the console.', waiting: 'It has been copied. It will be put in place as soon as possible.',
+  ofSize: function (size) { return 'of ' + size; }, sorry: 'That didn’t work', noAnswer: 'The order didn’t get through. Try again.',
+  why: {
+    zip: 'It is compressed: install it to use it', archive: 'It is compressed in a format that can’t be opened here. Extract it on a computer.',
+    zip_inside: function (what) { return what + ' still has to be extracted'; }, parts: 'It is incomplete: the file with the models is missing',
+    bits: function (what) { return what + ' is not compatible: it is not a 64-bit Windows mod'; },
+    needs: function (what) { return 'It won’t work: ' + what + ' is missing. Copy it next to your other mods'; },
+    inside: 'It doesn’t load: it is in the wrong folder', nothing: 'There is nothing here VIModLoader can use',
+    none: 'There is no mod inside that VIModLoader can use.', many: 'It has several versions. Extract it on a computer and copy only the one you want.',
+    broken: 'The .zip is incomplete or damaged. If it is still being copied, wait a little.', locked: 'The .zip has a password. Extract it on a computer.',
+    method: 'The .zip uses a compression that can’t be opened here. Extract it on a computer.', unsafe: 'The .zip tries to write outside its folder. It can’t be trusted and won’t be installed.',
+    many_files: 'It has too many files.', lost: 'A file can’t be read. If it was on a USB drive, check that it is still connected.',
+    room: function (what) { return 'There is not enough space on the console: ' + (what ? bytes(+what) + ' more needed. ' : '') + 'Delete something you don’t use and try again.'; },
+    write: 'The console did not allow writing to the mods folder.', exists: 'There is another one with that name. Delete it or turn it off first.', gone: 'That mod is no longer there.',
+    busy: 'Mods can’t be changed right now. Try again in a moment.', working: 'Wait for the current task to finish.'
+  }
+};
+
+var POLL_MS = 500, ASK_MS = 4000, LOST_MS = 8000;
+var DOWN_MS = 1500, UP_MS = 5000;
+var PHASES = ['reading', 'converting', 'done', 'failed'];
+function $(id) { return document.getElementById(id); }
+function say(id, text) { var e = $(id); if (e.textContent !== text) e.textContent = text; }
+function digits(id, text) {
+  var e = $(id);
+  if (e.textContent === text) return;
+  e.textContent = '';
+  text.split('').forEach(function (c) {
+    var s = document.createElement('span');
+    if (c >= '0' && c <= '9') s.className = 'digit';
+    s.textContent = c;
+    e.appendChild(s);
+  });
+}
+function number(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
+function clean(s) { return String(s || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim(); }
+
+function fill(p) { $('fill').style.transform = 'translateX(' + (p - 1) * 100 + '%)'; }
+
+var shownTime = null, nextTime = null, nextSince = 0;
+function timeRank(ms) { var s = ms / 1000; return s < 12 ? 0 : s < 50 ? .5 : s < 95 ? 1 : Math.max(2, Math.round(s / 60)); }
+function timeText(rank) { return rank === 0 ? T.moment : rank === .5 ? T.underMinute : rank === 1 ? T.minute : T.minutes(rank); }
+function timeLeft(s, now) {
+  if (s.done >= s.total) return T.almost;
+  if (s.left >= 0) {
+    var rank = timeRank(s.left);
+    if (rank !== nextTime) { nextTime = rank; nextSince = now; }
+    if (shownTime === null || now - nextSince >= (rank < shownTime ? DOWN_MS : UP_MS)) shownTime = rank;
+  }
+  return shownTime === null ? T.unknown : timeText(shownTime);
+}
+
+var best = { total: -1, done: 0 };
+function forward(s) {
+  if (s.total !== best.total || s.phase !== best.phase) best = { total: s.total, phase: s.phase, done: 0 };
+  best.done = Math.max(best.done, Math.min(s.done, s.total));
+  s.done = best.done;
+}
+function showNames(s, converting) {
+  var item = clean(s.item), mod = clean(s.mod), names = (s.recent || []).slice(1).map(clean).filter(Boolean), list = $('past');
+  say('item', converting ? item || (s.done ? T.nameless : '') : mod);
+  say('mod', converting && mod ? T.from(mod) : '');
+  $('nowLabel').style.visibility = $('item').textContent ? 'visible' : 'hidden';
+  if (names.length && converting) names.unshift(T.past); else names = [];
+  while (list.childNodes.length > names.length) list.removeChild(list.lastChild);
+  names.slice(0, 5).forEach(function (name, i) {
+    var row = list.childNodes[i] || list.appendChild(document.createElement('li'));
+    row.className = i ? '' : 'label';
+    if (row.textContent !== name) row.textContent = name;
+  });
+}
+function showCount(s, now) {
+  var percent = s.total ? Math.floor(s.done / s.total * 100) : 0;
+  digits('percent', percent + '%');
+  digits('count', number(s.done));
+  say('total', T.ofTotal(number(s.total), s.total === 1));
+  say('time', timeLeft(s, now));
+  $('bar').setAttribute('aria-valuenow', percent);
+  return s.total ? s.done / s.total : 0;
+}
+function show(s, now) {
+  var view = PHASES[s.phase] || 'reading', p = 0;
+  forward(s);
+  if (view === 'converting' && !s.total) view = 'reading';
+  if (view === 'converting') p = showCount(s, now); else $('bar').removeAttribute('aria-valuenow');
+  if (view === 'reading' || view === 'converting') showNames(s, view === 'converting');
+  say('skipped', s.failed ? T.skipped(number(s.failed), s.failed === 1) : '');
+  if (view === 'done') {
+    p = 1;
+    var good = s.done < s.total ? s.done : Math.max(0, s.done - s.failed);
+    say('summary', [good ? T.summary(number(good), good === 1) : '', $('skipped').textContent].filter(Boolean).join('. '));
+  }
+  if (view === 'failed') say('message', clean(s.message) || T.failedWhy);
+  if (view !== 'failed') fill(p);
+  setView(view);
+}
+
+var finished = false, bye = false, lastHeard = Date.now(), lastRun = -1;
+function heard(text) {
+  var s = JSON.parse(text);
+  if (s.run !== lastRun) { lastRun = s.run; shownTime = nextTime = null; best.total = -1; }
+  lastHeard = Date.now();
+  finished = !s.manage && s.phase >= 2;
+  bye = finished && s.last;
+  if (s.manage) manage(s); else show(s, lastHeard);
+}
+function missed() {
+  if (finished) return false;
+  if (Date.now() - lastHeard > LOST_MS) setView('lost');
+  return true;
+}
+function ask() {
+  var r = new XMLHttpRequest(), again = true;
+  r.open('GET', '/state');
+  r.timeout = ASK_MS;
+  r.onload = function () { try { heard(r.responseText); } catch (e) { again = missed(); } };
+  r.onerror = r.ontimeout = r.onabort = function () { again = missed(); };
+  r.onloadend = function () { if (again && !bye) setTimeout(ask, POLL_MS); };
+  r.send();
+}
+
+var KEY = 'ffffffffffffffffffffffffffffffff';
+var MB = 1e6, GB = 1e9, FLASH_MS = 9000, LONG_NAME = 56;
+var mods = null, listAt = -1, listAsked = false, managed = false, dismissed = -1, wanted = 'mods', armed = false, cameFrom = null;
+var mine = null, flash = null, copyBegan = 0;
+
+function bytes(n) {
+  var big = n >= GB, v = big ? (n / GB).toFixed(1) : n >= 10 * MB ? String(Math.round(n / MB)) : (Math.max(n, 1e5) / MB).toFixed(1);
+  return v + (big ? ' GB' : ' MB');
+}
+function because(why, what) { var t = why === 'busy' && mods.busy ? clean(mods.busy) : T.why[why] || T.sorry; return typeof t === 'function' ? t(clean(what)) : t; }
+function nameOf(m) { return clean(m.name) || T.looseName; }
+function shortName(name) { return name.length > LONG_NAME ? name.slice(0, LONG_NAME - 14) + '…' + name.slice(-12) : name; }
+function off(e) { return e.getAttribute('aria-disabled') === 'true'; }
+
+function setView(view) {
+  if (document.body.getAttribute('data-view') === view) return;
+  document.body.setAttribute('data-view', view);
+  if (managed) focusFirst(view);
+}
+function open(view) {
+  if (wanted === 'mods' && view !== 'mods') cameFrom = document.activeElement;
+  wanted = view;
+  if (view !== 'mods' && !armed) { armed = true; history.pushState(null, ''); }
+  setView(view);
+  render();
+}
+function goHome() { open('mods'); }
+window.addEventListener('popstate', function () { armed = false; open(wanted === 'work' ? 'work' : 'mods'); });
+
+function request(method, path, body, done) {
+  var r = new XMLHttpRequest();
+  r.open(method, path);
+  r.timeout = ASK_MS;
+  if (body) r.setRequestHeader('X-VIMod-Key', KEY);
+  r.onloadend = function () { var a = null; try { a = r.status === 200 || r.status === 409 ? JSON.parse(r.responseText) : null; } catch (e) { a = null; } done(a); };
+  r.send(body);
+}
+function order(verb, m, then) {
+  if (mine) return;
+  mine = { verb: verb, id: m.id, name: nameOf(m), models: m.kind === 'models', n: 0 };
+  render();
+  request('POST', '/do', verb + ' ' + m.id, function (a) {
+    if (!a || a.why) { mine = null; trouble(a ? because(a.why, '') : T.noAnswer); return; }
+    mine.n = a.op;
+    if (then) then();
+  });
+}
+function install(m) {
+  var send = function (verb) { shownTime = nextTime = null; copyBegan = 0; order(verb, m, function () { open('work'); }); };
+  if (!m.have) { send('install'); return; }
+  question(T.againAsk(shortName(clean(m.target) || nameOf(m))), T.againWhy, [[T.cancel, goHome], [T.again, function () { send('replace'); }]]);
+}
+function erase(m) {
+  var remove = [T.erase, function () { goHome(); order('delete', m); }], keep = [T.cancel, goHome], canOff = m.on && m.kind !== 'zip', all = canOff ? [[T.turnOff, function () { goHome(); order('off', m); }], remove, keep] : [keep, remove];
+  if (m.saved) all.splice(1, 0, [T.reset, function () { goHome(); order('reset', m); }]);
+  question(T.eraseAsk(shortName(nameOf(m))), T.eraseWhy + (canOff ? ' ' + T.eraseOff : '') + (m.saved ? ' ' + T.eraseReset : ''), all);
+}
+function question(title, text, buttons) {
+  var box = $('askButtons');
+  say('askTitle', title);
+  say('askText', text);
+  box.textContent = '';
+  buttons.forEach(function (b, i) { box.appendChild(button(b[0], b[1], i ? '' : 'main')); });
+  open('ask');
+  focusFirst('ask');
+}
+function trouble(text) { question(T.sorry, text, [[T.back, goHome]]); }
+function button(text, press, name) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = name || '';
+  b.textContent = text;
+  b.addEventListener('click', function () { if (!off(b)) press(); });
+  return b;
+}
+
+var rows = {};
+function makeRow(list, m, buttons) {
+  var row = document.createElement('div'), text = document.createElement('div');
+  text.appendChild(document.createElement('b'));
+  text.appendChild(document.createElement('span'));
+  row.appendChild(text);
+  row.mod = m;
+  buttons.forEach(function (b) { row.appendChild(button('', function () { b(row.mod); }, '')); });
+  list.appendChild(row);
+  return row;
+}
+function put(e, text) { if (e.textContent !== text) e.textContent = text; }
+function showRow(row, m, warn, text, idle) {
+  row.mod = m;
+  row.className = 'row' + (warn ? ' warn' : '') + (idle ? ' idle' : '');
+  put(row.firstChild.childNodes[0], nameOf(m));
+  put(row.firstChild.childNodes[1], text);
+}
+function showButton(b, text, name, usable, label) {
+  put(b, text);
+  b.className = name;
+  b.setAttribute('aria-disabled', usable ? 'false' : 'true');
+  b.setAttribute('aria-label', text + ', ' + label);
+}
+function sorted(items) {
+  return items.slice().sort(function (a, b) { var x = nameOf(a).toLowerCase(), y = nameOf(b).toLowerCase(); return x < y ? -1 : x > y ? 1 : a.id - b.id; });
+}
+function showList(id, items, buttons, showOne) {
+  var list = $(id), kept = {}, had = document.activeElement, place = had && had.parentNode && had.parentNode.mod ? [].indexOf.call(list.childNodes, had.parentNode) : -1;
+  sorted(items).forEach(function (m, i) {
+    var key = id + m.id, row = rows[key] || (rows[key] = makeRow(list, m, buttons));
+    kept[key] = true;
+    if (list.childNodes[i] !== row) list.insertBefore(row, list.childNodes[i] || null);
+    showOne(row, m);
+  });
+  Object.keys(rows).forEach(function (key) { if (key.indexOf(id) === 0 && !kept[key]) { list.removeChild(rows[key]); delete rows[key]; } });
+  if (place >= 0 && document.activeElement !== had) focusRow(list, place, had);
+}
+function focusRow(list, place, had) {
+  if (had.parentNode && list.contains(had)) { had.focus(); return; }
+  var row = list.childNodes[Math.min(place, list.childNodes.length - 1)];
+  var first = row && [].filter.call(row.querySelectorAll('button'), function (b) { return b.style.display !== 'none'; })[0];
+  if (first) { first.focus(); reveal(first); } else focusFirst(wanted);
+}
+function empty(id, text) {
+  var e = $(id), b = document.createElement('b');
+  if (e.textContent === (text ? text[0] + text[1] : '')) return;
+  e.textContent = '';
+  if (!text) return;
+  b.textContent = text[0];
+  e.appendChild(b);
+  e.appendChild(document.createTextNode(text[1]));
+}
+function note(id, text, name) { say(id, text); $(id).className = 'soft' + (name ? ' ' + name : ''); }
+
+function about(m) { return T.kinds[m.kind] + (m.version ? ' · v' + m.version : '') + ' · ' + bytes(m.size); }
+function showMod(row, m) {
+  var waiting = mine && mine.id === m.id, can = !mods.busy, zip = m.kind === 'zip', main = row.childNodes[1];
+  var on = waiting && mine.verb === 'on' ? 1 : waiting && mine.verb === 'off' ? 0 : m.on, done = zip && m.have;
+  showRow(row, m, m.why && !done, done ? T.haveZip : m.why ? because(m.why, m.what) : (zip ? '' : (on ? T.on : T.off) + ' · ') + about(m), zip || !on);
+  if (zip || m.why === 'zip_inside') {
+    main.style.display = done || (m.why !== 'zip' && m.why !== 'zip_inside') ? 'none' : '';
+    showButton(main, T.install, 'switch main', can, nameOf(m));
+  } else {
+    main.style.display = '';
+    showButton(main, on ? T.turnOff : T.turnOn, on ? 'switch' : 'switch lit', can, nameOf(m));
+  }
+  showButton(row.childNodes[2], T.erase, '', can, nameOf(m));
+}
+function pressMod(m) { if (m.kind === 'zip' || m.why === 'zip_inside') install(m); else order(m.on ? 'off' : 'on', m); }
+function showDrive(row, m) {
+  var text = m.why ? because(m.why, m.what) : m.live ? T.live : m.have === 'on' ? T.haveOn : m.have === 'off' ? T.haveOff : about(m);
+  showRow(row, m, m.why, text, m.why);
+  row.childNodes[1].style.display = m.why ? 'none' : '';
+  showButton(row.childNodes[1], T.install, m.have ? 'switch' : 'switch main', !mods.busy, nameOf(m));
+}
+function showWork(now) {
+  var op = mods.op, known = op.total > 0, p = known ? op.done / op.total : 0, left = -1;
+  if (known && op.done && !copyBegan) copyBegan = now;
+  if (copyBegan && p > .02 && now - copyBegan > 2000) left = (now - copyBegan) / op.done * (op.total - op.done);
+  digits('workPercent', Math.floor(p * 100) + '%');
+  $('workPercent').style.visibility = $('workDone').parentNode.style.visibility = known ? '' : 'hidden';
+  digits('workDone', bytes(op.done));
+  say('workTotal', T.ofSize(bytes(op.total)));
+  say('workTime', op.stage === 'wait' ? '' : timeLeft({ done: op.done, total: op.total, left: left }, now));
+  note('workNote', op.stage === 'wait' ? T.waiting + ' ' + clean(mods.busy) : known ? T.copying : T.checking, op.stage === 'wait' ? 'warn' : '');
+  say('workName', clean(op.name) || T.looseName);
+  fill(p);
+}
+function render() {
+  if (!mods) return;
+  var now = Date.now(), working = mods.op.verb === 'install' && (mods.op.stage === 'run' || mods.op.stage === 'wait');
+  document.body.classList.toggle('checking', wanted === 'work' && !mods.op.total);
+  if (wanted === 'work' && working) showWork(now);
+  if (flash && now > flash.until) flash = null;
+  var on = mods.mods.filter(function (m) { return m.on && m.kind !== 'zip'; }).length, lack = mods.mods.filter(function (m) { return m.on && m.why === 'needs'; }).length;
+  if (mods.busy) note('modsNote', clean(mods.busy), 'warn');
+  else if (flash) note('modsNote', flash.text, 'good');
+  else if (lack) note('modsNote', T.lacking(lack), 'warn');
+  else note('modsNote', !mods.ready ? T.looking : mods.mods.length ? T.status(on, bytes(mods.free)) : '');
+  note('usbNote', mods.busy ? clean(mods.busy) : mods.usb.length ? T.usbNote : '', mods.busy ? 'warn' : '');
+  showList('modsList', mods.mods, [pressMod, erase], showMod);
+  showList('usbList', mods.usb, [install], showDrive);
+  empty('modsEmpty', mods.ready && !mods.mods.length ? T.noMods : null);
+  empty('usbEmpty', mods.usb.length || !mods.ready ? null : mods.drives ? T.noneUsb : T.noUsb);
+}
+function settle() {
+  var op = mods.op, job = mine;
+  if (!job && op.verb === 'install' && (op.stage === 'run' || op.stage === 'wait')) {
+    mine = { verb: 'install', id: op.id, name: clean(op.name), n: op.n };
+    open('work');
+    return;
+  }
+  if (!job || !job.n || op.n !== job.n || (op.stage !== 'done' && op.stage !== 'failed')) return;
+  mine = null;
+  if (op.stage === 'failed' && op.why !== 'stopped') { trouble(because(op.why, op.what)); return; }
+  if (op.stage === 'done' && job.verb === 'delete') flash = { text: T.erased(shortName(job.name)), until: Date.now() + FLASH_MS };
+  if (op.stage === 'done' && job.verb === 'reset') flash = { text: T.resetDone(shortName(job.name)), until: Date.now() + FLASH_MS };
+  if (op.stage === 'done' && (job.verb === 'install' || job.verb === 'replace')) flash = { text: T.installed(shortName(job.name)) + (job.models ? ' ' + T.thenModels : ''), until: Date.now() + FLASH_MS };
+  if (wanted === 'work') goHome();
+}
+function manage(s) {
+  var first = !managed;
+  managed = true;
+  document.body.classList.add('managed');
+  if (first && !s.open) dismissed = s.run;
+  if (s.rev !== listAt && !listAsked) {
+    listAsked = true;
+    request('GET', '/mods', null, function (a) { listAsked = false; if (a) { mods = a; listAt = a.rev; settle(); render(); } });
+  } else render();
+  if (s.run !== dismissed) { show(s, lastHeard); return; }
+  setView(wanted);
+}
+
+function buttonsIn(view) {
+  return [].filter.call(document.querySelectorAll('.' + view + ' button'), function (b) { return b.offsetParent && getComputedStyle(b).visibility === 'visible'; });
+}
+function focusFirst(view) {
+  var all = buttonsIn(view), back = view === 'mods' && all.indexOf(cameFrom) >= 0 ? cameFrom : all[0];
+  if (back) { back.focus(); reveal(back); } else if (document.activeElement) document.activeElement.blur();
+}
+function reveal(b) {
+  var list = $(wanted + 'List'), row = b.parentNode;
+  if (!list || !list.contains(b)) return;
+  var box = list.getBoundingClientRect(), r = row.getBoundingClientRect();
+  if (r.top < box.top) list.scrollTop -= box.top - r.top + 8; else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom + 8;
+}
+function move(dx, dy) {
+  var from = document.activeElement, all = buttonsIn(document.body.getAttribute('data-view')), best = null, least = Infinity;
+  if (all.indexOf(from) < 0) { if (all.length) all[0].focus(); return; }
+  var a = from.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
+  all.forEach(function (b) {
+    var r = b.getBoundingClientRect(), x = (r.left + r.right) / 2 - ax, y = (r.top + r.bottom) / 2 - ay;
+    var ahead = dx ? x * dx : y * dy, aside = Math.abs(dx ? y : x);
+    if (b === from || ahead < 4 || (dx && aside > a.height)) return;
+    if (ahead * 3 + aside < least) { least = ahead * 3 + aside; best = b; }
+  });
+  if (!best) return;
+  if (best.parentNode.mod && !from.parentNode.mod) best = all.filter(function (b) { return b.parentNode === best.parentNode; })[0];
+  best.focus();
+  reveal(best);
+}
+var ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+document.addEventListener('keydown', function (e) {
+  if (!managed) return;
+  var arrow = ARROWS[e.key], view = document.body.getAttribute('data-view');
+  if (arrow) { e.preventDefault(); move(arrow[0], arrow[1]); }
+  else if ((e.key === 'Escape' || e.key === 'Backspace') && (view === 'usb' || view === 'ask')) { e.preventDefault(); goHome(); }
+});
+function press(id, act) { $(id).type = 'button'; $(id).addEventListener('click', function () { if (!off($(id))) act(); }); }
+press('toUsb', function () { open('usb'); request('POST', '/do', 'look 0', function () {}); });
+press('usbBack', goHome);
+press('workStop', function () { request('POST', '/do', 'stop 0', function () {}); });
+[].forEach.call(document.querySelectorAll('.home'), function (b) { b.type = 'button'; b.addEventListener('click', function () { dismissed = lastRun; setView(wanted); }); });
+
+Array.prototype.forEach.call(document.querySelectorAll('[data-text]'), function (e) { e.textContent = T[e.getAttribute('data-text')]; });
+ask();
+})();
+</script>
+</body>
+</html>

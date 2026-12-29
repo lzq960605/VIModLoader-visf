@@ -1,0 +1,45 @@
+name: Something went wrong
+description: A crash, a graphical issue, a console shutdown or anything odd.
+title: "[Problem] "
+labels: [bug]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options: [The game closed, The console shut down, It looks wrong on screen, The mods did not load, Something else]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      placeholder: "14.42"
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game version
+      placeholder: "01.003.001"
+    validations:
+      required: true
+  - type: input
+    id: loader
+    attributes:
+      label: VIModLoader version
+      placeholder: beta 0.35
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you were doing, and which mods were on
+      description: Photos and videos help. English or Spanish.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach /data/GTAVI-MODS/VIModLoader.log. After a shutdown, attach VIModLoader.log.anterior.log too.

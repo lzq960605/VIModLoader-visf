@@ -1,0 +1,5 @@
+#pragma once
+#define VP_PAD_BUTTONS 238550240ull
+#define VP_PAD_AXES 238550248ull
+#define VP_PAD_CONNECTED 238551308ull
+#define VP_PAD_TOUCH 238551624ull
