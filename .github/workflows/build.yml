@@ -11,6 +11,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y build-essential clang-18 lld-18 llvm-18 unzip zip curl git python3
           chmod +x dependencies.sh port/*/build.sh payload/*.sh
           ./dependencies.sh
+          git -C ref/vise fetch --depth=1 origin main && git -C ref/vise checkout -q FETCH_HEAD
           mkdir -p ref/vise/plugins/luau/include
           cp .github/vise_luau_bridge_stub.h ref/vise/plugins/luau/include/vise_luau_bridge.h
       - name: sdk
